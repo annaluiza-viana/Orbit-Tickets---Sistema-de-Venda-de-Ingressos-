@@ -1,0 +1,54 @@
+x-app: &app
+  build: .
+  env_file: .env
+  depends_on:
+    db: {condition: service_healthy}
+    rabbitmq: {condition: service_healthy}
+    migrate: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ingressos
+      POSTGRES_USER: ingressos
+      POSTGRES_PASSWORD: ingressos
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ingressos"]
+      interval: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]   # UI: http://localhost:15672 (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: .
+    env_file: .env
+    depends_on:
+      db: {condition: service_healthy}
+    command: sh -c "python manage.py makemigrations tickets && python manage.py migrate --noinput"
+
+  web:
+    <<: *app
+    command: python manage.py runserver 0.0.0.0:8000
+    ports: ["8000:8000"]
+
+  # Workers independentes: um servico por fila. Replicar com --scale.
+  worker_pagamentos:
+    <<: *app
+    command: celery -A config worker -Q pagamentos -c 1 -n pagamentos@%h -l info
+  worker_ingressos:
+    <<: *app
+    command: celery -A config worker -Q ingressos -c 1 -n ingressos@%h -l info
+  worker_notificacoes:
+    <<: *app
+    command: celery -A config worker -Q notificacoes -c 1 -n notificacoes@%h -l info
+
+volumes:
+  pgdata:

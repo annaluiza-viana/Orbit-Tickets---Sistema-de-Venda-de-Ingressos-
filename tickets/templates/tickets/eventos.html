@@ -1,0 +1,70 @@
+{% extends "tickets/base.html" %}
+{% block title %}Eventos | Orbit Tickets{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">Viva o próximo momento</div>
+  <h1>Encontre seu próximo evento favorito.</h1>
+  <p>Música, tecnologia, cultura e experiências especiais. Escolha seu evento e garanta seu ingresso em poucos passos.</p>
+</section>
+
+<div class="section-head">
+  <div><h2>Eventos em destaque</h2><p>Escolha uma experiência para viver de perto.</p></div>
+  <span class="pill">{{ eventos|length }} evento(s) disponível(is)</span>
+</div>
+
+{% if eventos %}
+<div class="event-grid">
+  {% for e in eventos %}
+  <article class="event-card">
+    <div class="event-art"><span>✦</span></div>
+    <div class="event-body">
+      <h3>{{ e.nome }}</h3>
+      <p class="event-desc">{{ e.descricao|default:"Uma experiência especial espera por você." }}</p>
+      <div class="event-meta">
+        <span>⌖ {{ e.local }}</span>
+        <span>◷ {{ e.data_hora|date:"d/m/Y · H:i" }}</span>
+        <span>♧ {{ e.quantidade_disponivel }} ingresso(s) disponível(is)</span>
+      </div>
+      <div class="event-bottom">
+        <div class="price">R$ {{ e.valor_unitario }}<small>por ingresso</small></div>
+        <span class="pill">Disponível</span>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">Ainda não há eventos disponíveis. Cadastre um evento pelo painel administrativo.</div>
+{% endif %}
+
+<section class="purchase-layout" id="comprar">
+  <div class="purchase-card">
+    <div class="eyebrow" style="color:#DF367C">Reserva rápida</div>
+    <h2>Garanta seu ingresso</h2>
+    <p class="muted" style="margin-top:0">Preencha seus dados e acompanhe o processamento da compra em tempo real.</p>
+    <form method="post">
+      {% csrf_token %}
+      <label for="nome">Nome completo</label>
+      <input id="nome" name="nome" placeholder="Como podemos chamar você?" autocomplete="name" required>
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" placeholder="voce@email.com" autocomplete="email" required>
+      <label for="evento">Evento escolhido</label>
+      <select id="evento" name="evento" required {% if not eventos %}disabled{% endif %}>
+        {% for e in eventos %}<option value="{{ e.id }}">{{ e.nome }} — R$ {{ e.valor_unitario }}</option>{% endfor %}
+      </select>
+      <label for="quantidade">Quantidade de ingressos</label>
+      <input id="quantidade" name="quantidade" type="number" min="1" max="10" value="1" required>
+      <div class="checks">
+        <label><input type="checkbox" name="simular_falha"> Simular falha temporária (teste)</label>
+        <label><input type="checkbox" name="forcar_recusa"> Forçar pagamento recusado (teste)</label>
+      </div>
+      <button class="full" type="submit" {% if not eventos %}disabled{% endif %}>Continuar para compra <span>→</span></button>
+    </form>
+  </div>
+  <aside class="side-note">
+    <h3>Compra acompanhada em tempo real</h3>
+    <p>Depois de confirmar, você recebe um código para acompanhar o pagamento, a emissão do ingresso e a notificação.</p>
+    <p style="margin-top:15px;font-weight:700;color:#883965">Pagamento demonstrativo · Ambiente acadêmico</p>
+  </aside>
+</section>
+{% endblock %}

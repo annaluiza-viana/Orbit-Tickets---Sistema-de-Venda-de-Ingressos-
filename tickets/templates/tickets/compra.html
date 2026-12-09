@@ -1,0 +1,40 @@
+{% extends "tickets/base.html" %}
+{% block title %}Acompanhar compra | Orbit Tickets{% endblock %}
+{% block content %}
+<div class="eyebrow" style="color:#DF367C">Acompanhamento em tempo real</div>
+<h1 style="font-size:2.35rem;margin:10px 0">Sua compra está em andamento.</h1>
+<p class="muted">Acompanhe as etapas do processamento. Esta página atualiza automaticamente.</p>
+<div class="status-card">
+  <span class="status-label" id="status-label">PROCESSANDO</span>
+  <h2 class="status-title" id="status">Aguardando atualização…</h2>
+  <p id="info" class="muted">Estamos consultando o status da sua compra.</p>
+  <p id="erro" style="color:#883965"></p>
+  <div class="code">Código da compra: {{ compra.id }}</div>
+  <h3 style="margin:24px 0 8px">Seus ingressos</h3>
+  <ul id="ingressos" class="ticket-list"></ul>
+  <p class="muted" style="font-size:.82rem;margin-top:20px">Não feche esta página até que o processamento seja concluído.</p>
+  <a href="/" class="btn" style="margin-top:8px">Voltar aos eventos</a>
+</div>
+<script>
+const statusEl = document.getElementById("status");
+const statusLabel = document.getElementById("status-label");
+const infoEl = document.getElementById("info");
+const erroEl = document.getElementById("erro");
+const ingressosEl = document.getElementById("ingressos");
+async function tick(){
+  try {
+    const r = await fetch("/api/compra/{{ compra.id }}/");
+    const d = await r.json();
+    statusEl.textContent = d.status.replaceAll("_", " ");
+    statusLabel.textContent = d.status;
+    infoEl.textContent = d.evento + " — " + d.quantidade + " ingresso(s) — R$ " + d.valor_total;
+    erroEl.textContent = d.erro || "";
+    ingressosEl.replaceChildren(...d.ingressos.map(c => {
+      const li = document.createElement("li"); li.textContent = "🎟️ Ingresso · " + c; return li;
+    }));
+    if (["CONCLUIDO", "PAGAMENTO_RECUSADO", "ERRO"].includes(d.status)) clearInterval(timer);
+  } catch (e) { erroEl.textContent = "Não foi possível atualizar agora. Tentando novamente..."; }
+}
+tick(); const timer = setInterval(tick, 2000);
+</script>
+{% endblock %}

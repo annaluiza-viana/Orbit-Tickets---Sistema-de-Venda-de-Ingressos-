@@ -1,0 +1,51 @@
+{% extends "tickets/base.html" %}
+{% block title %}Painel | Orbit Tickets{% endblock %}
+{% block content %}
+<div class="eyebrow" style="color:#DF367C">Visão operacional</div>
+<h1 style="font-size:2.35rem;margin:10px 0">Painel de acompanhamento</h1>
+<p class="muted">Indicadores atualizados automaticamente a cada dois segundos.</p>
+<div class="panel" style="padding:20px;margin:24px 0">
+  <div class="toolbar">
+    <div><h3 style="margin:0 0 4px">Teste de carga</h3><span class="muted" style="font-size:.86rem">Gere compras simuladas para observar o processamento.</span></div>
+    <form method="post" action="{% url 'simular' %}">
+      {% csrf_token %}
+      <select name="n" aria-label="Quantidade de compras"><option>10</option><option>50</option><option>100</option></select>
+      <label style="display:flex;align-items:center;gap:7px;margin:0;font-size:.85rem"><input style="width:auto" type="checkbox" name="simular_falha"> Com falhas</label>
+      <button type="submit">Executar simulação →</button>
+    </form>
+  </div>
+  <p style="margin:14px 0 0"><a href="http://localhost:15672" target="_blank" rel="noopener" style="color:#DF367C;font-weight:700">Abrir painel RabbitMQ ↗</a></p>
+</div>
+<div id="boxes" class="dashboard-grid"></div>
+<div class="section-head"><div><h2>Compras recentes</h2><p>Selecione um código para acompanhar uma compra.</p></div></div>
+<div class="table-wrap">
+<table><thead><tr><th>Código</th><th>Cliente</th><th>Evento</th><th>Qtd.</th><th>Status</th><th>Hora</th></tr></thead><tbody id="lista"></tbody></table>
+</div>
+<script>
+const boxesEl = document.getElementById("boxes");
+const listaEl = document.getElementById("lista");
+const nomes={eventos:"Eventos",compras:"Compras",pendentes:"Pendentes",concluidas:"Concluídas",aprovados:"Pagamentos aprovados",recusados:"Pagamentos recusados",ingressos:"Ingressos emitidos",falhas:"Com falha"};
+async function tick(){
+  try {
+    const d = await (await fetch("/api/painel/")).json();
+    boxesEl.replaceChildren(...Object.keys(nomes).map(k => {
+      const box = document.createElement("div"); box.className = "metric";
+      const label = document.createElement("span"); label.textContent = nomes[k];
+      const value = document.createElement("b"); value.textContent = d[k];
+      box.append(label, value); return box;
+    }));
+    listaEl.replaceChildren(...d.lista.map(c => {
+      const tr = document.createElement("tr");
+      const link = document.createElement("a"); link.href = "/compra/" + encodeURIComponent(c.full) + "/"; link.textContent = c.id;
+      [link, c.nome, c.evento, c.qtd, c.status.replaceAll("_"," "), c.hora].forEach(value => {
+        const td = document.createElement("td");
+        if (value instanceof Node) td.append(value); else td.textContent = value;
+        tr.append(td);
+      });
+      return tr;
+    }));
+  } catch (e) { console.error("Falha ao atualizar dashboard", e); }
+}
+tick(); setInterval(tick, 2000);
+</script>
+{% endblock %}
